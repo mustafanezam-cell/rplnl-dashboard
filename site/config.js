@@ -4,5 +4,7 @@ export const CONFIG = {
   projectId: "6b0f3b3d000431c93b90",
   databaseId: "rplnl",
   tableId: "shipments",
-  functionId: "read-printscreen"
+  functionId: "read-printscreen",
+  // Test phase only: true = no sign-in screen (guest session). Set to false before real use.
+  testMode: true
 };

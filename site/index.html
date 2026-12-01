@@ -496,7 +496,7 @@ const NUMS = COLS.filter(c=>c.num).map(c=>c.k);
 function toRow(data){
   const o={}; for (const c of COLS) o[c.k] = data[c.k] ?? "";
   for (const k of NUMS) o[k] = o[k]==="" ? null : Number(o[k]);
-  o.updatedBy = me ? (me.name || me.email) : "";
+  o.updatedBy = me ? (me.name || me.email || "test") : "";
   return o;
 }
 function fromRow(r){
@@ -511,7 +511,7 @@ async function writeDoc(id,data){
 async function patchDoc(id,patch){
   delete patch.updatedAt;
   try{
-    await tables.updateRow({ ...DB, rowId:id, data:{...patch, updatedBy: me ? (me.name||me.email) : ""} });
+    await tables.updateRow({ ...DB, rowId:id, data:{...patch, updatedBy: me ? (me.name||me.email||"test") : ""} });
     rows.set(id,{...rows.get(id),...patch});
   }catch(e){ showNotice(writeError(e)); }
   render();
@@ -677,10 +677,16 @@ document.addEventListener("visibilitychange",()=>{ if (!document.hidden && me) s
 setInterval(()=>{ if (me && !document.hidden) reload(); }, 120000);
 
 function showLogin(){ $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
-function showApp(){ $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#who").textContent = me.name || me.email; }
+function showApp(){ $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#who").textContent = me.name || me.email || "Test mode"; if (CONFIG.testMode && !me.email) $("#signout").hidden=true; }
 async function start(){
-  try{ me = await account.get(); }catch(e){ me=null; showLogin(); return; }
+  try{ me = await account.get(); }catch(e){ me=null; }
+  if (!me && CONFIG.testMode){
+    // Test phase: no sign-in. A guest session is opened automatically.
+    try{ await account.createAnonymousSession(); me = await account.get(); }catch(e){ me=null; }
+  }
+  if (!me){ showLogin(); return; }
   showApp(); render();
+  if (CONFIG.testMode) showNotice("Test mode: no sign-in. Anyone with this link can see and change the files. Do not share the link outside the team.");
   await reload(); subscribe();
 }
 $("#loginForm").addEventListener("submit", async e=>{
