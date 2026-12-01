@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RPLNL Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: summary strip on top, drop zone under it, one wide scrolling table of files below. */
 :root{
-  --bg:#eef1f6; --surface:#ffffff; --sunken:#e4e8f0; --line:#d3dae6;
-  --ink:#101f3c; --muted:#56637a;
-  --accent:#134c95; --accent-ink:#ffffff; --accent-soft:#dde8f6; --logo-bg:transparent;
+  --bg:#EEF1F5; --surface:#ffffff; --sunken:#F4F6FA; --line:#D9DEE6;
+  --ink:#14233B; --muted:#5A6578;
+  --accent:#134A9C; --accent-ink:#ffffff; --accent-soft:#DCE7F7; --logo-bg:#ffffff; --hero:#0B2A5B; --drop-line:#B9C6DA; --pressed-line:#8DB8F2;
   --good:#1c7a4c; --good-soft:#dcf1e5; --warn:#9a5b00; --warn-soft:#fbecd0; --bad:#b3261e; --bad-soft:#fbe1df;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
@@ -22,7 +22,7 @@
   :root:not([data-theme="light"]){
     --bg:#0d1526; --surface:#162035; --sunken:#101a2c; --line:#2a3852;
     --ink:#e8edf6; --muted:#97a5bd;
-    --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --logo-bg:#ffffff;
+    --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --logo-bg:#ffffff; --hero:#0B2A5B; --drop-line:#3a4b6b; --pressed-line:#7fb0ee;
     --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80; --bad-soft:#40191a;
     --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
     color-scheme:dark;
@@ -31,7 +31,7 @@
 :root[data-theme="dark"]{
   --bg:#0d1526; --surface:#162035; --sunken:#101a2c; --line:#2a3852;
   --ink:#e8edf6; --muted:#97a5bd;
-  --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --logo-bg:#ffffff;
+  --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --logo-bg:#ffffff; --hero:#0B2A5B; --drop-line:#3a4b6b; --pressed-line:#7fb0ee;
   --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80; --bad-soft:#40191a;
   --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
   color-scheme:dark;
@@ -131,15 +131,72 @@ select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(
 .tbl .rowbtns button{padding:3px 8px;font-size:13px}
 .chip{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:500;background:var(--sunken);color:var(--ink);border:1px solid var(--line)}
 .empty{padding:28px 20px;color:var(--muted);text-align:center}
+
+/* ---- Owner's design: navy header band with the totals inside it, roomier controls ---- */
+.hero{position:relative;overflow:hidden;background:var(--hero);border-radius:0 0 28px 28px}
+.hero .globe{position:absolute;right:-30px;top:-50px;width:420px;height:420px;pointer-events:none}
+.hero-in{position:relative;max-width:1500px;margin:0 auto;padding:24px 28px 32px;display:flex;flex-direction:column;gap:22px}
+header.top{align-items:flex-end;gap:16px}
+.brand{gap:14px 28px}
+.logo{height:44px;background:#ffffff;padding:10px 14px;border-radius:12px}
+h1{font-size:36px;font-weight:700;color:#ffffff;letter-spacing:0}
+h2{font-size:24px;font-weight:700}
+.hero .sync{color:#D3E0F5;font-size:15px}
+.hero .sync b{color:#ffffff;font-weight:600}
+.hero #signout{background:transparent;color:#ffffff;border-color:#6f8fc4;min-height:36px}
+.hero .notice{background:#FDEBCB;border-color:#C98A1B;color:#7A4A00;border-radius:8px;padding:12px 16px;font-size:16px}
+.kpis{display:flex;flex-wrap:wrap;gap:14px}
+.kpis[hidden]{display:none}
+.kpi{flex:1 1 200px;min-height:98px;border-radius:14px;padding:16px 20px;box-shadow:0 8px 24px rgba(4,20,48,.28);gap:4px}
+.kpi[aria-pressed="true"]{background:var(--accent-soft);border:2px solid var(--pressed-line)}
+.kpi .n{font-size:38px;font-weight:700}
+.kpi .l{font-size:16px}
+.wrap{padding:24px 28px 40px;gap:22px}
+.appcol{gap:22px}
+.drop{border-color:var(--drop-line);border-radius:16px;padding:26px 28px}
+.drop .big{font-size:24px;font-weight:700}
+.drop .small{font-size:16px}
+button{border-radius:10px;font-size:16px;min-height:44px;padding:0 16px}
+button.primary{font-weight:600}
+.drop button{min-height:48px;font-size:17px}
+.tbl .rowbtns button{min-height:36px;padding:0 12px;font-size:14px}
+.filters input,.filters select{min-height:44px;border-radius:10px;font-size:16px;padding:0 12px}
+.filters input{width:290px;max-width:100%}
+.tablebox{border-radius:16px;box-shadow:0 6px 20px rgba(11,42,91,.08)}
+table.tbl{font-size:17px}
+.tbl th{font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.chip{padding:2px 10px;font-size:14px;font-weight:700;border-radius:5px}
+.tbl select{min-height:44px;padding:0 12px;font-size:15px;border-radius:22px}
+.tbl input.rem{min-height:40px;border-radius:10px;font-size:15px;padding:0 12px}
+.review,.login{border-radius:16px}
+.fld input,.fld select{min-height:40px;border-radius:8px;font-size:15px}
+@media (max-width:600px){.hero-in{padding:18px 16px 24px}.wrap{padding:18px 16px 32px}h1{font-size:28px}.hero .globe{opacity:.5}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="hero">
+<svg class="globe" aria-hidden="true" viewBox="-260 -260 520 520">
+<g transform="rotate(-18)" fill="none" stroke="#4F86D6" stroke-width="1.5" opacity="0.6">
+<circle r="200"></circle><ellipse rx="140" ry="200"></ellipse><ellipse rx="70" ry="200"></ellipse>
+<line x1="0" y1="-200" x2="0" y2="200"></line><line x1="-200" y1="0" x2="200" y2="0"></line>
+<line x1="-187" y1="-70" x2="187" y2="-70"></line><line x1="-187" y1="70" x2="187" y2="70"></line>
+<line x1="-143" y1="-140" x2="143" y2="-140"></line><line x1="-143" y1="140" x2="143" y2="140"></line>
+</g>
+<g fill="none" stroke="#9CC3F7" stroke-width="2" stroke-dasharray="6 7" opacity="0.9">
+<path d="M -120 -40 Q -20 -150 110 -60"></path><path d="M -120 -40 Q -60 70 40 110"></path><path d="M 110 -60 Q 120 40 40 110"></path>
+</g>
+<g fill="#FFFFFF"><circle cx="-120" cy="-40" r="6"></circle><circle cx="110" cy="-60" r="5"></circle><circle cx="40" cy="110" r="5"></circle></g>
+</svg>
+<div class="hero-in">
   <header class="top">
     <div class="brand"><img class="logo" src="logo.png" alt="Rhenus Logistics" width="512" height="96"><h1>RPLNL Dashboard</h1></div>
     <div class="userbar"><span class="sync" id="sync"></span><span class="sync" id="who"></span><button id="signout" type="button" hidden>Sign out</button></div>
   </header>
   <div class="notice" id="notice" hidden></div>
+  <section class="kpis" id="kpis" aria-label="Summary" hidden></section>
+</div>
+</div>
+<div class="wrap">
 
   <section class="login" id="login" hidden>
     <h2>Sign in</h2>
@@ -154,7 +211,6 @@ select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(
 
   <div id="app" hidden class="appcol">
 
-  <section class="kpis" id="kpis" aria-label="Summary"></section>
 
   <section class="drop" id="drop">
     <div>
@@ -696,8 +752,8 @@ $("#csv").addEventListener("click",()=>{
 document.addEventListener("visibilitychange",()=>{ if (!document.hidden && me) scheduleReload(); });
 setInterval(()=>{ if (me && !document.hidden) reload(); }, 120000);
 
-function showLogin(){ $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
-function showApp(){ $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#who").textContent = me.name || me.email || "Test mode"; if (CONFIG.testMode && !me.email) $("#signout").hidden=true; }
+function showLogin(){ $("#kpis").hidden=true; $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
+function showApp(){ $("#kpis").hidden=false; $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#who").textContent = me.name || me.email || "Test mode"; if (CONFIG.testMode && !me.email) $("#signout").hidden=true; }
 async function start(){
   try{ me = await account.get(); }catch(e){ me=null; }
   if (!me && CONFIG.testMode){
