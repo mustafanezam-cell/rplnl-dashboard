@@ -15,6 +15,7 @@
   --good:#1c7a4c; --good-soft:#dcf1e5; --warn:#9a5b00; --warn-soft:#fbecd0; --bad:#b3261e; --bad-soft:#fbe1df;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --hue-s:78%; --hue-bg:91%; --hue-fg:27%; --hue-bd:72%;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -23,6 +24,7 @@
     --ink:#e6edf2; --muted:#95a6b4;
     --accent:#4fb3d6; --accent-ink:#06202b; --accent-soft:#143645;
     --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80; --bad-soft:#40191a;
+    --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
     color-scheme:dark;
   }
 }
@@ -31,6 +33,7 @@
   --ink:#e6edf2; --muted:#95a6b4;
   --accent:#4fb3d6; --accent-ink:#06202b; --accent-soft:#143645;
   --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80; --bad-soft:#40191a;
+  --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -116,8 +119,10 @@ table.tbl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .tbl td:first-child,.tbl th:first-child{position:sticky;left:0;background:var(--surface);font-weight:600;border-right:1px solid var(--line)}
 .tbl th:first-child{background:var(--sunken);z-index:1}
 .tbl select{width:auto;padding:3px 6px;border-radius:999px;font-size:13px}
-.tbl select.yes{background:var(--good-soft);color:var(--good);border-color:var(--good)}
-.tbl select.no{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg));border-color:hsl(var(--h) 55% var(--hue-bd))}
+select.hue,.chip.hue{font-weight:600}
+select option{background:var(--surface);color:var(--ink)}
+select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg))}
 .tbl input.rem{width:200px;padding:4px 8px}
 .tbl .rowbtns{display:flex;gap:6px}
 .tbl .rowbtns button{padding:3px 8px;font-size:13px}
@@ -247,6 +252,20 @@ const COLS = [
   {k:"remarks",label:"Remarks",manual:true,wide:true}
 ];
 const MANUAL = COLS.filter(c=>c.manual).map(c=>c.k);
+// One fixed colour per dropdown value. Values in the same list are spread around the colour wheel.
+const HUES = { yn:{YES:145, NO:32}, commodity:{GC:205, DG:2} };
+for (const [list,start] of [["owner",265],["mot",20],["service",190],["direction",95]]){
+  HUES[list] = {}; LISTS[list].forEach((v,i)=>{ HUES[list][v] = Math.round(start + i*360/LISTS[list].length) % 360; });
+}
+function paint(el, list, val){
+  const hue = HUES[list] ? HUES[list][val] : undefined;
+  el.classList.toggle("hue", hue!==undefined);
+  if (hue!==undefined) el.style.setProperty("--h", hue); else el.style.removeProperty("--h");
+  return el;
+}
+function optionsFor(list, opts, current){
+  return opts.map(o => paint(h("option",{value:o,text:o||"—",selected:String(current??"")===o}), list, o));
+}
 
 const $ = s => document.querySelector(s);
 function h(tag, props, ...kids){
@@ -367,7 +386,8 @@ function buildForm(data, existing){
     if (c.list){
       const opts = [""].concat(LISTS[c.list]);
       if (v!=="" && !opts.includes(String(v))) opts.push(String(v));
-      input = h("select",{id}, opts.map(o => h("option",{value:o,text:o||"—",selected:String(v)===o})));
+      input = h("select",{id}, optionsFor(c.list, opts, v)); paint(input, c.list, String(v));
+      input.addEventListener("change",()=>paint(input, c.list, input.value));
     } else {
       input = h("input",{id,type:c.date?"date":"text",value:c.date?toISO(v):String(v)});
       if (c.num) input.setAttribute("inputmode","decimal");
@@ -589,7 +609,6 @@ function visibleRows(){
   });
   return list;
 }
-function ynClass(v){ return v==="YES"?"yes":v==="NO"?"no":""; }
 function render(){
   const tb=$("#tbody");
   const ae=document.activeElement;
@@ -602,9 +621,9 @@ function render(){
     const id=docId(r.file);
     const tds=COLS.map(c=>{
       if (c.manual && c.list){
-        const sel=h("select",{"aria-label":c.label+" for file "+id,disabled:!canWrite,class:c.list==="yn"?ynClass(r[c.k]):""},
-          [""].concat(LISTS[c.list]).map(o=>h("option",{value:o,text:o||"—",selected:(r[c.k]||"")===o})));
-        sel.addEventListener("change",()=>{ sel.className=c.list==="yn"?ynClass(sel.value):""; patchDoc(id,{[c.k]:sel.value}); });
+        const sel=h("select",{"aria-label":c.label+" for file "+id,disabled:!canWrite}, optionsFor(c.list, [""].concat(LISTS[c.list]), r[c.k]||""));
+        paint(sel, c.list, r[c.k]||"");
+        sel.addEventListener("change",()=>{ paint(sel, c.list, sel.value); patchDoc(id,{[c.k]:sel.value}); });
         return h("td",null,sel);
       }
       if (c.k==="remarks"){
@@ -615,7 +634,7 @@ function render(){
         return h("td",null,inp);
       }
       const t=cellText(c,r);
-      if (c.list && t) return h("td",null,h("span",{class:"chip",text:t}));
+      if (c.list && t) return h("td",null,paint(h("span",{class:"chip",text:t}), c.list, t));
       return h("td",{class:c.num?"num":"",text:t});
     });
     const del=h("button",{type:"button",class:"danger",text:"Delete",disabled:!canWrite});
