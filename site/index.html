@@ -15,6 +15,7 @@
   --good:#1c7a4c; --good-soft:#dcf1e5; --warn:#9A5B00; --warn-ink:#7A4A00; --warn-soft:#FDEBCB; --bad:#b3261e;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --hue-s:78%; --hue-bg:91%; --hue-fg:27%; --hue-bd:72%;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -23,6 +24,7 @@
     --ink:#e8edf6; --ink-2:#c5cfdf; --muted:#97a5bd; --head:#97a5bd; --ctl-line:#3a4b6b;
     --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --hero:#0B2A5B; --pressed-line:#7fb0ee;
     --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-ink:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80;
+    --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
     color-scheme:dark;
   }
 }
@@ -31,6 +33,7 @@
   --ink:#e8edf6; --ink-2:#c5cfdf; --muted:#97a5bd; --head:#97a5bd; --ctl-line:#3a4b6b;
   --accent:#7fb0ee; --accent-ink:#081a33; --accent-soft:#16304f; --hero:#0B2A5B; --pressed-line:#7fb0ee;
   --good:#5fce94; --good-soft:#143524; --warn:#f0b254; --warn-ink:#f0b254; --warn-soft:#3b2c0f; --bad:#ff8a80;
+  --hue-s:48%; --hue-bg:21%; --hue-fg:84%; --hue-bd:40%;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -160,6 +163,11 @@ tr.detail{background:var(--detail)}
 .dedit .rowbtns{display:flex;gap:8px;margin-left:auto}
 .dedit .rowbtns button{font-size:14px}
 .changed{margin:10px 0 0;font-size:12px;color:var(--muted)}
+/* one fixed colour per dropdown value */
+.chip.hue,.tbl select.hue,.fld select.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg));border-color:hsl(var(--h) 55% var(--hue-bd))}
+select.hue{font-weight:600}
+select option{background:var(--surface);color:var(--ink);font-weight:400}
+select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg))}
 .empty{padding:28px 20px;color:var(--muted);text-align:center}
 @media (max-width:600px){.hero-in{padding:18px 16px 24px}.wrap{padding:18px 16px 32px}h1{font-size:28px}.hero .globe{opacity:.5}.topright{align-items:flex-start;margin-left:0}.sponsor{text-align:left}.topactions{justify-content:flex-start}}
 </style>
@@ -304,6 +312,27 @@ const COLS = [
   {k:"remarks",label:"Remarks",manual:true,wide:true}
 ];
 const MANUAL = COLS.filter(c=>c.manual).map(c=>c.k);
+// One fixed colour per dropdown value. Values in the same list are spread around the colour wheel.
+const HUES = { yn:{YES:145, NO:32}, commodity:{GC:205, DG:2} };
+for (const [list,start] of [["owner",265],["mot",20],["service",190],["direction",95]]){
+  HUES[list] = {}; LISTS[list].forEach((v,i)=>{ HUES[list][v] = Math.round(start + i*360/LISTS[list].length) % 360; });
+}
+function paint(el, list, val){
+  const hue = HUES[list] ? HUES[list][val] : undefined;
+  el.classList.toggle("hue", hue!==undefined);
+  if (hue!==undefined) el.style.setProperty("--h", hue); else el.style.removeProperty("--h");
+  return el;
+}
+function optionsFor(list, opts, current, blank){
+  return opts.map(o => paint(h("option",{value:o,text:o||blank||"—",selected:String(current??"")===o}), list, o));
+}
+function paintedSelect(list, props, current, onchange){
+  const sel = h("select",props, optionsFor(list, [""].concat(LISTS[list]), current||"", "–"));
+  paint(sel, list, current||"");
+  sel.addEventListener("change",()=>{ paint(sel, list, sel.value); onchange(sel.value); });
+  return sel;
+}
+
 const $ = s => document.querySelector(s);
 function h(tag, props, ...kids){
   const e = document.createElement(tag);
@@ -423,7 +452,8 @@ function buildForm(data, existing){
     if (c.list){
       const opts = [""].concat(LISTS[c.list]);
       if (v!=="" && !opts.includes(String(v))) opts.push(String(v));
-      input = h("select",{id}, opts.map(o=>h("option",{value:o,text:o||"—",selected:String(v)===o})));
+      input = h("select",{id}, optionsFor(c.list, opts, v)); paint(input, c.list, String(v));
+      input.addEventListener("change",()=>paint(input, c.list, input.value));
     } else {
       input = h("input",{id,type:c.date?"date":"text",value:c.date?toISO(v):String(v)});
       if (c.num) input.setAttribute("inputmode","decimal");
@@ -685,10 +715,9 @@ function mainRow(r,id,isOpen){
     const v=r[s.k], cls = v==="YES"?"yes":v==="NO"?"no":"unk";
     return h("button",{type:"button",class:"st "+cls,title:"Change in the details",onclick:()=>{ open.add(id); focusAfter="d-"+id+"-"+s.k; render(); }}, v==="YES"?icon("check"):null, s[cls]);
   }));
-  const owner = h("select",{"aria-label":"Owner of file "+id,disabled:!canWrite}, [""].concat(LISTS.owner).map(o=>h("option",{value:o,text:o||"–",selected:(r.owner||"")===o})));
-  owner.addEventListener("change",()=>patchDoc(id,{owner:owner.value}));
+  const owner = paintedSelect("owner",{"aria-label":"Owner of file "+id,disabled:!canWrite}, r.owner, v=>patchDoc(id,{owner:v}));
   const cargo = [has(r.qty)?r.qty+" pcs":null, has(r.weight)?r.weight+" kg":null].filter(Boolean).join(" · ");
-  const types = ["mot","service","direction"].map(k=>r[k]).filter(has);
+  const types = ["mot","service","direction"].filter(k=>has(r[k]));
   const more = h("button",{type:"button",class:"more","aria-expanded":String(isOpen),"aria-label":(isOpen?"Hide":"Show")+" details of file "+id,onclick:()=>{ if (isOpen) open.delete(id); else open.add(id); render(); }}, icon(isOpen?"up":"down"));
   return h("tr",{class:"main"},
     h("th",{scope:"row",text:r.file}),
@@ -699,14 +728,13 @@ function mainRow(r,id,isOpen){
     h("td",null,pair(r.shipper,r.consignee)),
     h("td",{class:"route nowrap",text:(r.pol||"–")+" → "+(r.pod||"–")}),
     h("td",{class:"nowrap"}, h("span",{class:cargo?"":"sub",text:cargo||"–"}), h("br"), h("span",{class:"sub",text:has(r.volume)?r.volume+" cbm":"–"})),
-    h("td",null, types.length ? h("div",{class:"chips"}, types.map(t=>h("span",{class:"chip",text:t}))) : h("span",{class:"sub",text:"–"})),
+    h("td",null, types.length ? h("div",{class:"chips"}, types.map(k=>paint(h("span",{class:"chip",text:r[k]}), k, r[k]))) : h("span",{class:"sub",text:"–"})),
     h("td",null,more));
 }
 function detailRow(r,id){
   const edits = STATUS.map(s=>{
     const sid="d-"+id+"-"+s.k;
-    const sel=h("select",{id:sid,disabled:!canWrite}, [""].concat(LISTS.yn).map(o=>h("option",{value:o,text:o||"–",selected:(r[s.k]||"")===o})));
-    sel.addEventListener("change",()=>patchDoc(id,{[s.k]:sel.value}));
+    const sel=paintedSelect("yn",{id:sid,disabled:!canWrite}, r[s.k], v=>patchDoc(id,{[s.k]:v}));
     return h("div",null,h("label",{htmlFor:sid,text:s.label}),sel);
   });
   const rid="d-"+id+"-remarks";
@@ -724,7 +752,7 @@ function detailRow(r,id){
   const edit=h("button",{type:"button",text:"Edit all fields",disabled:!canWrite,onclick:()=>{ if (review) return; openReview({source:"edit",data:{...r},existing:r}); }});
   return h("tr",{class:"detail"}, h("td",{colspan:HEAD.length+1},
     h("dl",{class:"dgrid"},
-      detailItem("Customer ref",r.customerRef), detailItem("Sales ref",r.salesRef), detailItem("Commodity",r.commodity), detailItem("Incoterm",r.incoterm)),
+      detailItem("Customer ref",r.customerRef), detailItem("Sales ref",r.salesRef), h("div",null, h("dt",{text:"Commodity"}), h("dd",{class:has(r.commodity)?"":"none"}, has(r.commodity) ? paint(h("span",{class:"chip",text:r.commodity}),"commodity",r.commodity) : "–")), detailItem("Incoterm",r.incoterm)),
     h("div",{class:"dedit"}, edits, h("div",{class:"remwrap"},h("label",{htmlFor:rid,text:"Remarks"}),inp), h("div",{class:"rowbtns"},edit,del))));
 }
 function render(){
