@@ -141,6 +141,8 @@ header.top{align-items:flex-end;gap:16px}
 .logo{height:44px;background:#ffffff;padding:10px 14px;border-radius:12px}
 h1{font-size:36px;font-weight:700;color:#ffffff;letter-spacing:0}
 h2{font-size:24px;font-weight:700}
+.topright{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto}
+.sponsor{margin:0;color:#ffffff;font-size:15px;font-weight:600;letter-spacing:.02em;text-align:right}
 .hero .sync{color:#D3E0F5;font-size:15px}
 .hero .sync b{color:#ffffff;font-weight:600}
 .hero #signout{background:transparent;color:#ffffff;border-color:#6f8fc4;min-height:36px}
@@ -191,7 +193,8 @@ table.tbl{font-size:17px}
 <div class="hero-in">
   <header class="top">
     <div class="brand"><img class="logo" src="logo.png" alt="Rhenus Logistics" width="512" height="96"><h1>RPLNL Dashboard</h1></div>
-    <div class="userbar"><span class="sync" id="sync"></span><span class="sync" id="who"></span><button id="signout" type="button" hidden>Sign out</button></div>
+    <div class="topright"><p class="sponsor">Sponsored by Special Service Department</p>
+    <div class="userbar"><span class="sync" id="sync"></span><span class="sync" id="who"></span><button id="signout" type="button" hidden>Sign out</button></div></div>
   </header>
   <div class="notice" id="notice" hidden></div>
   <section class="kpis" id="kpis" aria-label="Summary" hidden></section>
