@@ -175,6 +175,10 @@ tr.detail{background:var(--detail)}
 select.hue{font-weight:600}
 select option{background:var(--surface);color:var(--ink);font-weight:400}
 select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg))}
+/* owner colours chosen by the team: RH yellow and black, WB red and white */
+.tbl select.hue[data-club="RH"],.fld select.hue[data-club="RH"],select option.hue[data-club="RH"]{background:#FFD500;color:#000000;border-color:#000000}
+.tbl select.hue[data-club="WB"],.fld select.hue[data-club="WB"]{background:linear-gradient(90deg,#E30613 0 50%,#ffffff 50% 100%);color:#000000;border-color:#E30613}
+select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
 .empty{padding:28px 20px;color:var(--muted);text-align:center}
 @media (max-width:600px){.hero-in{padding:18px 16px 24px}.wrap{padding:18px 16px 32px}h1{font-size:28px}.hero .globe{opacity:.5}.topright{align-items:flex-start;margin-left:0}.topline{justify-content:flex-start}.sponsor{text-align:left}.topactions{justify-content:flex-start}}
 </style>
@@ -326,10 +330,12 @@ const HUES = { yn:{YES:145, NO:32}, commodity:{GC:205, DG:2} };
 for (const [list,start] of [["owner",265],["mot",20],["service",190],["direction",95]]){
   HUES[list] = {}; LISTS[list].forEach((v,i)=>{ HUES[list][v] = Math.round(start + i*360/LISTS[list].length) % 360; });
 }
+const CLUB = ["RH","WB"];   // owners with their own fixed colours (see the stylesheet)
 function paint(el, list, val){
   const hue = HUES[list] ? HUES[list][val] : undefined;
   el.classList.toggle("hue", hue!==undefined);
   if (hue!==undefined) el.style.setProperty("--h", hue); else el.style.removeProperty("--h");
+  if (list==="owner" && CLUB.includes(val)) el.dataset.club = val; else delete el.dataset.club;
   return el;
 }
 function optionsFor(list, opts, current, blank){
