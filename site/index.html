@@ -6,6 +6,10 @@
 <title>RPLNL Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script>
+/* Apply the saved light/dark choice before the page is drawn. Without a saved choice the device setting is followed. */
+try{ var t=localStorage.getItem("rplnl-theme"); if (t==="dark"||t==="light") document.documentElement.setAttribute("data-theme",t); }catch(e){}
+</script>
 <style>
 /* Layout: navy header band with the totals, then filters and one compact table. Each file opens to show its details. */
 :root{
@@ -58,6 +62,9 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .hero .sync b{color:#ffffff;font-weight:600}
 .topright{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-left:auto}
 .sponsor{margin:0;color:#ffffff;font-size:15px;font-weight:600;letter-spacing:.02em;text-align:right}
+.topline{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px}
+.hero #theme{min-height:36px;padding:0 12px;font-size:14px;color:#ffffff;background:transparent;border-color:#6f8fc4}
+.hero #theme:hover{border-color:#ffffff}
 .topactions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
 .hero :focus-visible{outline-color:#ffffff}
 .hero .topactions button{min-height:48px;font-size:16px;color:#ffffff;background:var(--hero);border-color:#9CC3F7}
@@ -169,7 +176,7 @@ select.hue{font-weight:600}
 select option{background:var(--surface);color:var(--ink);font-weight:400}
 select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg))}
 .empty{padding:28px 20px;color:var(--muted);text-align:center}
-@media (max-width:600px){.hero-in{padding:18px 16px 24px}.wrap{padding:18px 16px 32px}h1{font-size:28px}.hero .globe{opacity:.5}.topright{align-items:flex-start;margin-left:0}.sponsor{text-align:left}.topactions{justify-content:flex-start}}
+@media (max-width:600px){.hero-in{padding:18px 16px 24px}.wrap{padding:18px 16px 32px}h1{font-size:28px}.hero .globe{opacity:.5}.topright{align-items:flex-start;margin-left:0}.topline{justify-content:flex-start}.sponsor{text-align:left}.topactions{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -190,7 +197,7 @@ select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(
   <header class="top">
     <div class="brand"><img class="logo" src="logo.png" alt="Rhenus Logistics" width="512" height="96">
       <div class="titles"><h1>RPLNL Dashboard</h1><div class="sync"><span id="sync"></span><span id="who"></span></div></div></div>
-    <div class="topright"><p class="sponsor">Sponsored by Special Service Department</p>
+    <div class="topright"><div class="topline"><p class="sponsor">Sponsored by Special Service Department</p><button id="theme" type="button" aria-pressed="false">Dark mode</button></div>
       <div class="topactions" id="topactions" hidden>
         <button class="primary" id="pick" type="button">Add ROCS printscreen</button>
         <button id="manual" type="button">Add file by hand</button>
@@ -785,6 +792,17 @@ function exportRows(sep){
 }
 
 /* ---------- wiring ---------- */
+const themeBtn=$("#theme"), darkPref=window.matchMedia("(prefers-color-scheme: dark)");
+function isDark(){ const t=document.documentElement.getAttribute("data-theme"); return t ? t==="dark" : darkPref.matches; }
+function showTheme(){ const d=isDark(); themeBtn.textContent = d ? "Light mode" : "Dark mode"; themeBtn.setAttribute("aria-pressed",String(d)); }
+themeBtn.addEventListener("click",()=>{
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme",next);
+  try{ localStorage.setItem("rplnl-theme",next); }catch(e){}
+  showTheme();
+});
+darkPref.addEventListener("change",showTheme);
+showTheme();
 fillFilter($("#fOwner"),"Owner",LISTS.owner); fillFilter($("#fMot"),"MOT",LISTS.mot); fillFilter($("#fDir"),"Direction",LISTS.direction);
 for (const s of ["#q","#fOwner","#fMot","#fDir"]) $(s).addEventListener("input",render);
 $("#pick").addEventListener("click",()=>$("#fileinput").click());
