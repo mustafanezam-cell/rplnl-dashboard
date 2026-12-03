@@ -199,10 +199,12 @@ select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(
       <div class="titles"><h1>RPLNL Dashboard</h1><div class="sync"><span id="sync"></span><span id="who"></span></div></div></div>
     <div class="topright"><div class="topline"><p class="sponsor">Sponsored by Special Service Department</p><button id="theme" type="button" aria-pressed="false">Dark mode</button></div>
       <div class="topactions" id="topactions" hidden>
+        <button class="primary" id="snap" type="button" hidden>Take photo</button>
         <button class="primary" id="pick" type="button">Add ROCS printscreen</button>
         <button id="manual" type="button">Add file by hand</button>
         <button id="signout" type="button" hidden>Sign out</button>
         <input type="file" id="fileinput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <input type="file" id="camera" accept="image/*" capture="environment" hidden>
       </div></div>
   </header>
   <div class="notice" id="notice" role="status" hidden></div>
@@ -261,7 +263,7 @@ select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(
     </div>
   </section>
 
-  <p class="hint-line">Drop or paste (Ctrl+V) a ROCS printscreen anywhere on this page. A file number that already exists is updated, not added twice.</p>
+  <p class="hint-line">Drop or paste (Ctrl+V) a ROCS printscreen anywhere on this page, or take a photo of the screen with your phone. A file number that already exists is updated, not added twice.</p>
 
   <section class="tablebox">
     <div class="tablescroll">
@@ -638,7 +640,7 @@ async function subscribe(){
   try{ await realtime.subscribe(Channel.tablesdb(CONFIG.databaseId).table(CONFIG.tableId).row(), scheduleReload); }
   catch(e){ subscribed=false; }
 }
-function setReadOnly(){ canWrite=false; $("#pick").disabled=true; $("#manual").disabled=true; render(); }
+function setReadOnly(){ canWrite=false; $("#snap").disabled=true; $("#pick").disabled=true; $("#manual").disabled=true; render(); }
 function showNotice(t){ const n=$("#notice"); n.textContent=t; n.hidden=!t; }
 
 /* ---------- dashboard ---------- */
@@ -807,6 +809,10 @@ fillFilter($("#fOwner"),"Owner",LISTS.owner); fillFilter($("#fMot"),"MOT",LISTS.
 for (const s of ["#q","#fOwner","#fMot","#fDir"]) $(s).addEventListener("input",render);
 $("#pick").addEventListener("click",()=>$("#fileinput").click());
 $("#fileinput").addEventListener("change",e=>{ addFiles(e.target.files); e.target.value=""; });
+// Phones and tablets get a button that opens the camera directly.
+if (window.matchMedia("(pointer: coarse)").matches){ $("#snap").hidden=false; $("#pick").classList.remove("primary"); $("#pick").textContent="Choose from photos"; }
+$("#snap").addEventListener("click",()=>$("#camera").click());
+$("#camera").addEventListener("change",e=>{ addFiles(e.target.files); e.target.value=""; });
 $("#manual").addEventListener("click",()=>{ if (!review) openReview({source:"manual",data:{}}); });
 $("#rvCancel").addEventListener("click",closeReview);
 $("#rvSave").addEventListener("click",saveReview);
@@ -855,7 +861,7 @@ $("#loginForm").addEventListener("submit", async e=>{
 });
 $("#signout").addEventListener("click", async ()=>{
   try{ await account.deleteSession({ sessionId:"current" }); }catch(e){}
-  me=null; rows=new Map(); loaded=false; canWrite=true; $("#pick").disabled=false; $("#manual").disabled=false; showNotice(""); showLogin();
+  me=null; rows=new Map(); loaded=false; canWrite=true; $("#snap").disabled=false; $("#pick").disabled=false; $("#manual").disabled=false; showNotice(""); showLogin();
 });
 if (!CONFIG.projectId || CONFIG.projectId.startsWith("REPLACE")){ showNotice("The dashboard is not connected to Appwrite yet (project ID missing in config.js)."); }
 else start();
