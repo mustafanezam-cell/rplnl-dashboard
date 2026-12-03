@@ -175,7 +175,10 @@ tr.detail{background:var(--detail)}
 select.hue{font-weight:600}
 select option{background:var(--surface);color:var(--ink);font-weight:400}
 select option.hue{background:hsl(var(--h) var(--hue-s) var(--hue-bg));color:hsl(var(--h) 70% var(--hue-fg))}
-/* owner colours chosen by the team: RH yellow and black, WB red and white */
+/* owner colours chosen by the team: RH yellow and black, WB red and white, PG green and red */
+.tbl select.own{min-height:30px;padding:0 2px 0 6px;font-size:12px;border-radius:8px}
+.tbl select.hue[data-club="PG"],.fld select.hue[data-club="PG"]{background:linear-gradient(90deg,#046A38 0 40%,#DA291C 40% 100%);color:#ffffff;border-color:#FFE900}
+select option.hue[data-club="PG"]{background:#046A38;color:#ffffff}
 .tbl select.hue[data-club="RH"],.fld select.hue[data-club="RH"],select option.hue[data-club="RH"]{background:#FFD500;color:#000000;border-color:#000000}
 .tbl select.hue[data-club="WB"],.fld select.hue[data-club="WB"]{background:linear-gradient(90deg,#E30613 0 50%,#ffffff 50% 100%);color:#000000;border-color:#E30613}
 select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
@@ -330,7 +333,7 @@ const HUES = { yn:{YES:145, NO:32}, commodity:{GC:205, DG:2} };
 for (const [list,start] of [["owner",265],["mot",20],["service",190],["direction",95]]){
   HUES[list] = {}; LISTS[list].forEach((v,i)=>{ HUES[list][v] = Math.round(start + i*360/LISTS[list].length) % 360; });
 }
-const CLUB = ["RH","WB"];   // owners with their own fixed colours (see the stylesheet)
+const CLUB = ["RH","WB","PG"];   // owners with their own fixed colours (see the stylesheet)
 function paint(el, list, val){
   const hue = HUES[list] ? HUES[list][val] : undefined;
   el.classList.toggle("hue", hue!==undefined);
@@ -730,7 +733,7 @@ function mainRow(r,id,isOpen){
     const v=r[s.k], cls = v==="YES"?"yes":v==="NO"?"no":"unk";
     return h("button",{type:"button",class:"st "+cls,title:"Change in the details",onclick:()=>{ open.add(id); focusAfter="d-"+id+"-"+s.k; render(); }}, v==="YES"?icon("check"):null, s[cls]);
   }));
-  const owner = paintedSelect("owner",{"aria-label":"Owner of file "+id,disabled:!canWrite}, r.owner, v=>patchDoc(id,{owner:v}));
+  const owner = paintedSelect("owner",{class:"own","aria-label":"Owner of file "+id,disabled:!canWrite}, r.owner, v=>patchDoc(id,{owner:v}));
   const cargo = [has(r.qty)?r.qty+" pcs":null, has(r.weight)?r.weight+" kg":null].filter(Boolean).join(" · ");
   const types = ["mot","service","direction"].filter(k=>has(r[k]));
   const more = h("button",{type:"button",class:"more","aria-expanded":String(isOpen),"aria-label":(isOpen?"Hide":"Show")+" details of file "+id,onclick:()=>{ if (isOpen) open.delete(id); else open.add(id); render(); }}, icon(isOpen?"up":"down"));
