@@ -146,6 +146,10 @@ table.tbl{width:100%;min-width:760px;border-collapse:collapse;font-size:13px;fon
 .tbl .sub,.tbl .route{color:var(--muted)}
 .tbl .strong{font-weight:600}
 .tbl .nowrap{white-space:nowrap}
+.tbl th .filelink{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.tbl th .filelink:hover{text-decoration-thickness:2px}
+.tbl th .filelink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;max-width:calc(100vw - 32px);background:#0B2A5B;color:#ffffff;border:1px solid #9CC3F7;border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 8px 24px rgba(4,20,48,.35)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .st{display:inline-flex;align-items:center;gap:5px;min-height:0;padding:2px 7px;font:inherit;font-size:12px;white-space:nowrap;border-radius:999px;border:1px solid transparent;background:var(--bg);color:var(--ink-2);cursor:pointer}
 .st svg{stroke:currentColor}
@@ -218,6 +222,7 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
   <section class="kpis" id="kpis" aria-label="Totals" hidden></section>
 </div>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="veil" id="veil" hidden>Drop the printscreen to read it</div>
 <div class="wrap">
 
@@ -728,6 +733,18 @@ function pair(a,b){
 function detailItem(label,val,wide){
   return h("div",wide?{style:"flex:1 1 280px"}:null, h("dt",{text:label}), h("dd",{class:has(val)?"":"none",text:has(val)?val:"–"}));
 }
+// ROCS has no address per file, so the number is copied and ROCS is opened (or brought forward) to paste it there.
+let toastTimer=null;
+function toast(t){ const el=$("#toast"); el.textContent=t; el.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ el.hidden=true; },6000); }
+function openRocs(file){
+  const done = ok => toast(ok ? "File number "+file+" copied. Paste it in ROCS with Ctrl+V." : "ROCS opened. Copying was blocked, so type file number "+file+" there.");
+  try{ navigator.clipboard.writeText(String(file)).then(()=>done(true),()=>done(false)); }catch(e){ done(false); }
+  const w = window.open("", "rocs");
+  if (!w){ toast("The browser blocked opening ROCS. Allow pop-ups for this page."); return; }
+  let fresh=false; try{ fresh = w.location.href==="about:blank"; }catch(e){}   // unreadable = ROCS is already open in that tab
+  if (fresh) w.location.href = CONFIG.rocsUrl;
+  w.focus();
+}
 function mainRow(r,id,isOpen){
   const status = h("div",{class:"chips"}, STATUS.map(s=>{
     const v=r[s.k], cls = v==="YES"?"yes":v==="NO"?"no":"unk";
@@ -738,7 +755,7 @@ function mainRow(r,id,isOpen){
   const types = ["mot","service","direction"].filter(k=>has(r[k]));
   const more = h("button",{type:"button",class:"more","aria-expanded":String(isOpen),"aria-label":(isOpen?"Hide":"Show")+" details of file "+id,onclick:()=>{ if (isOpen) open.delete(id); else open.add(id); render(); }}, icon(isOpen?"up":"down"));
   return h("tr",{class:"main"},
-    h("th",{scope:"row",text:r.file}),
+    h("th",{scope:"row"}, CONFIG.rocsUrl ? h("button",{type:"button",class:"filelink",title:"Copy the file number and open ROCS",onclick:()=>openRocs(r.file)}, r.file) : r.file),
     h("td",null,status),
     h("td",{class:"nowrap"+(r.loadingDate?"":" sub"),text:showDate(r.loadingDate)||"–"}),
     h("td",null,owner),

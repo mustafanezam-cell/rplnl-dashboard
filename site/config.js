@@ -5,6 +5,8 @@ export const CONFIG = {
   databaseId: "rplnl",
   tableId: "shipments",
   functionId: "read-printscreen",
+  // Clicking a file number copies it and opens this address. Leave empty to switch that off.
+  rocsUrl: "https://nl.rocs.rhenus.cloud/",
   // Test phase only: true = no sign-in screen (guest session). Set to false before real use.
   testMode: true
 };
