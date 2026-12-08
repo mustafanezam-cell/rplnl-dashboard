@@ -93,6 +93,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .login{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;display:flex;flex-direction:column;gap:10px}
 .login form{display:flex;flex-direction:column;gap:12px}
 .login p{margin:0}
+.login{max-width:420px}
+.auth{display:flex;flex-direction:column;gap:12px}
+.authlinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ok{margin:0;color:var(--good);font-size:14px}
 
 /* check panel */
 .review{background:var(--surface);border:1px solid var(--accent);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -230,14 +236,56 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
 <div class="wrap">
 
   <section class="login" id="login" hidden>
-    <h2>Sign in</h2>
-    <p class="sync">Use the account the dashboard owner created for you.</p>
-    <form id="loginForm" autocomplete="on">
-      <div class="fld"><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required></div>
+    <form id="lgSignin" class="auth" autocomplete="on">
+      <h2>Sign in</h2>
+      <div class="fld"><label for="lgEmail">Work email</label><input id="lgEmail" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
-      <div class="msg" id="lgMsg"></div>
+      <div class="msg" id="lgMsg" role="alert"></div>
       <button class="primary" type="submit" id="lgBtn">Sign in</button>
+      <div class="authlinks"><button type="button" class="linkbtn" data-view="signup">Create an account</button><button type="button" class="linkbtn" data-view="forgot">Forgot password?</button></div>
     </form>
+
+    <form id="lgSignup" class="auth" autocomplete="on" hidden>
+      <h2>Create an account</h2>
+      <p class="sync" id="suHint"></p>
+      <div class="fld"><label for="suName">Your name</label><input id="suName" type="text" autocomplete="name" required maxlength="128"></div>
+      <div class="fld"><label for="suEmail">Work email</label><input id="suEmail" type="email" autocomplete="username" required></div>
+      <div class="fld"><label for="suPass">Choose a password</label><input id="suPass" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>
+      <div class="fld"><label for="suPass2">Repeat the password</label><input id="suPass2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="msg" id="suMsg" role="alert"></div>
+      <button class="primary" type="submit" id="suBtn">Create account</button>
+      <div class="authlinks"><button type="button" class="linkbtn" data-view="signin">I already have an account</button></div>
+    </form>
+
+    <form id="lgForgot" class="auth" hidden>
+      <h2>Forgot password</h2>
+      <p class="sync">Enter your work email. You get a link to choose a new password. The link works for 1 hour.</p>
+      <div class="fld"><label for="fgEmail">Work email</label><input id="fgEmail" type="email" autocomplete="username" required></div>
+      <div class="msg" id="fgMsg" role="alert"></div>
+      <p class="ok" id="fgOk" role="status" hidden></p>
+      <button class="primary" type="submit" id="fgBtn">Send link</button>
+      <div class="authlinks"><button type="button" class="linkbtn" data-view="signin">Back to sign in</button></div>
+    </form>
+
+    <form id="lgReset" class="auth" hidden>
+      <h2>Choose a new password</h2>
+      <div class="fld"><label for="rsPass">New password</label><input id="rsPass" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>
+      <div class="fld"><label for="rsPass2">Repeat the password</label><input id="rsPass2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="msg" id="rsMsg" role="alert"></div>
+      <button class="primary" type="submit" id="rsBtn">Save new password</button>
+    </form>
+
+    <div id="lgWait" class="auth" hidden>
+      <h2 id="wtTitle">Confirm your email</h2>
+      <p id="wtText"></p>
+      <div class="msg" id="wtMsg" role="alert"></div>
+      <p class="ok" id="wtOk" role="status" hidden></p>
+      <div class="actions" id="wtActions">
+        <button class="primary" type="button" id="wtCheck">I have confirmed, continue</button>
+        <button type="button" id="wtResend">Send the email again</button>
+      </div>
+      <div class="authlinks"><button type="button" class="linkbtn" id="wtOut">Sign out</button></div>
+    </div>
   </section>
 
   <div id="app" hidden class="appcol">
@@ -293,7 +341,7 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
 </div>
 
 <script type="module">
-import { Client, Account, TablesDB, Functions, Realtime, Channel, Query } from "https://cdn.jsdelivr.net/npm/appwrite@29.5.0/+esm";
+import { Client, Account, TablesDB, Functions, Realtime, Channel, Query, ID } from "https://cdn.jsdelivr.net/npm/appwrite@29.5.0/+esm";
 import { CONFIG } from "./config.js";
 
 const client = new Client().setEndpoint(CONFIG.endpoint).setProject(CONFIG.projectId);
@@ -869,31 +917,162 @@ $("#csv").addEventListener("click",()=>{
 document.addEventListener("visibilitychange",()=>{ if (!document.hidden && me) scheduleReload(); });
 setInterval(()=>{ if (me && !document.hidden) reload(); }, 120000);
 
+/* ---------- accounts ---------- */
+const ALLOWED = (CONFIG.allowedDomains && CONFIG.allowedDomains.length) ? CONFIG.allowedDomains : ["rhenus.com"];
+const allowedText = ALLOWED.map(d=>"@"+d).join(" or ");
+const allowedEmail = e => ALLOWED.some(d => String(e).trim().toLowerCase().endsWith("@"+d));
+const here = action => location.origin + location.pathname + "?action=" + action;
+const urlArgs = new URLSearchParams(location.search);
+const wantsAccount = urlArgs.has("account") || urlArgs.has("action");   // test phase: lets people try the sign-in screens
+function cleanUrl(){ try{ history.replaceState(null, "", location.pathname); }catch(e){} }
+function authView(name){
+  for (const [k,id] of [["signin","lgSignin"],["signup","lgSignup"],["forgot","lgForgot"],["reset","lgReset"],["wait","lgWait"]]) $("#"+id).hidden = k!==name;
+  for (const m of ["#lgMsg","#suMsg","#fgMsg","#rsMsg","#wtMsg"]) $(m).textContent="";
+  $("#fgOk").hidden=true; $("#wtOk").hidden=true;
+  showLogin();
+  const first = $("#login").querySelector("form:not([hidden]) input");
+  if (first) first.focus();
+}
+$("#suHint").textContent = "Use your "+allowedText+" email. You get an email to confirm it, then you have access.";
+for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click",()=>{
+  authView(b.dataset.view);
+  const e = $("#lgEmail").value.trim(); if (e){ if (!$("#suEmail").value) $("#suEmail").value=e; if (!$("#fgEmail").value) $("#fgEmail").value=e; }
+});
+function busy(btn, on){ btn.disabled = on; }
+function appwriteMsg(err, fallback){
+  if (err && err.code===429) return "Too many attempts. Wait a few minutes and try again.";
+  if (err && err.type==="password_recently_used") return "Choose a password you have not used before.";
+  if (err && (err.type==="password_personal_data" )) return "The password must not contain your name or email.";
+  if (err && err.code===400 && /password/i.test(err.message||"")) return "This password is not accepted. Use at least 8 characters and avoid common passwords.";
+  return fallback;
+}
+async function dropGuest(){   // test mode: leave the guest session before signing in or up
+  try{ const cur = await account.get(); if (cur && !cur.email) await account.deleteSession({ sessionId:"current" }); }catch(e){}
+}
+
+// Ask the server to add this person to the team. Returns "member", "unverified", "domain" or "error".
+async function grantAccess(){
+  try{
+    const ex = await functions.createExecution({ functionId: CONFIG.accessFunctionId || "grant-access", body: "", async: false });
+    const out = JSON.parse(ex.responseBody || "{}");
+    return out.status || "error";
+  }catch(e){ return "error"; }
+}
+function showWait(status){
+  authView("wait");
+  const email = me && me.email || "";
+  $("#wtActions").hidden = false; $("#wtResend").hidden = false;
+  if (status==="unverified"){
+    $("#wtTitle").textContent = "Confirm your email";
+    $("#wtText").textContent = "We sent an email to "+email+". Open it and click the link, then come back here. Check your junk mail if you do not see it within a few minutes.";
+  } else if (status==="domain"){
+    $("#wtTitle").textContent = "This email cannot get access";
+    $("#wtText").textContent = "Only "+allowedText+" addresses get access to the dashboard. Sign out and create an account with your work email.";
+    $("#wtActions").hidden = true;
+  } else {
+    $("#wtTitle").textContent = "Access could not be checked";
+    $("#wtText").textContent = "Something went wrong while checking your access. Try again in a minute.";
+    $("#wtResend").hidden = true;
+  }
+}
+
+$("#lgSignup").addEventListener("submit", async e=>{
+  e.preventDefault(); const msg=$("#suMsg"); msg.textContent="";
+  const name=$("#suName").value.trim(), email=$("#suEmail").value.trim(), p1=$("#suPass").value, p2=$("#suPass2").value;
+  if (!allowedEmail(email)){ msg.textContent = "Use your "+allowedText+" email address."; return; }
+  if (p1.length<8){ msg.textContent = "The password needs at least 8 characters."; return; }
+  if (p1!==p2){ msg.textContent = "The two passwords are not the same."; return; }
+  busy($("#suBtn"), true);
+  try{
+    await dropGuest();
+    await account.create({ userId: ID.unique(), email, password: p1, name });
+    await account.createEmailPasswordSession({ email, password: p1 });
+    $("#suPass").value=""; $("#suPass2").value="";
+    try{ await account.createVerification({ url: here("verify") }); }catch(err){}
+    me = await account.get();
+    showWait("unverified");
+  }catch(err){
+    msg.textContent = err && err.code===409 ? "There is already an account with this email. Sign in, or use Forgot password." : appwriteMsg(err, "The account could not be created. Check the details and try again.");
+  }finally{ busy($("#suBtn"), false); }
+});
+
+$("#lgForgot").addEventListener("submit", async e=>{
+  e.preventDefault(); $("#fgMsg").textContent=""; $("#fgOk").hidden=true;
+  const email=$("#fgEmail").value.trim();
+  busy($("#fgBtn"), true);
+  try{ await account.createRecovery({ email, url: here("reset") }); }
+  catch(err){ if (err && err.code===429){ $("#fgMsg").textContent = appwriteMsg(err,""); busy($("#fgBtn"), false); return; } }
+  $("#fgOk").textContent = "If there is an account for "+email+", a link to choose a new password is on its way.";
+  $("#fgOk").hidden=false; busy($("#fgBtn"), false);
+});
+
+$("#lgReset").addEventListener("submit", async e=>{
+  e.preventDefault(); const msg=$("#rsMsg"); msg.textContent="";
+  const p1=$("#rsPass").value, p2=$("#rsPass2").value;
+  if (p1.length<8){ msg.textContent = "The password needs at least 8 characters."; return; }
+  if (p1!==p2){ msg.textContent = "The two passwords are not the same."; return; }
+  busy($("#rsBtn"), true);
+  try{
+    await account.updateRecovery({ userId: resetArgs.userId, secret: resetArgs.secret, password: p1 });
+    $("#rsPass").value=""; $("#rsPass2").value="";
+    authView("signin"); $("#lgMsg").textContent=""; showNotice("Your new password is saved. Sign in with it.");
+  }catch(err){
+    msg.textContent = err && err.code===401 ? "This link has expired or was already used. Ask for a new one with Forgot password." : appwriteMsg(err, "The password could not be saved. Try again.");
+  }finally{ busy($("#rsBtn"), false); }
+});
+
+$("#wtCheck").addEventListener("click", async ()=>{ busy($("#wtCheck"), true); await start(); busy($("#wtCheck"), false); });
+$("#wtResend").addEventListener("click", async ()=>{
+  $("#wtMsg").textContent=""; $("#wtOk").hidden=true; busy($("#wtResend"), true);
+  try{ await account.createVerification({ url: here("verify") }); $("#wtOk").textContent="A new email is on its way."; $("#wtOk").hidden=false; }
+  catch(err){ $("#wtMsg").textContent = appwriteMsg(err, "The email could not be sent. Try again in a minute."); }
+  busy($("#wtResend"), false);
+});
+$("#wtOut").addEventListener("click", ()=>$("#signout").click());
+document.addEventListener("visibilitychange",()=>{ if (!document.hidden && !$("#lgWait").hidden && !$("#wtActions").hidden) start(); });
+
+let resetArgs = null;
+async function handleLink(){
+  const action = urlArgs.get("action"), userId = urlArgs.get("userId"), secret = urlArgs.get("secret");
+  if (action==="reset" && userId && secret){ resetArgs = {userId, secret}; cleanUrl(); return "reset"; }
+  if (action==="verify" && userId && secret){
+    cleanUrl();
+    try{ await account.updateVerification({ userId, secret }); showNotice("Your email is confirmed."); }
+    catch(err){ showNotice("This confirmation link has expired or was already used. Sign in to get a new one."); }
+  }
+  return null;
+}
+
 function showLogin(){ $("#kpis").hidden=true; $("#topactions").hidden=true; $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
 function showApp(){ $("#kpis").hidden=false; $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#topactions").hidden=false; $("#who").textContent = " · " + (me.name || me.email || "Test mode"); if (CONFIG.testMode && !me.email) $("#signout").hidden=true; }
 async function start(){
   try{ me = await account.get(); }catch(e){ me=null; }
-  if (!me && CONFIG.testMode){
+  if (me && !me.email && CONFIG.testMode && wantsAccount){ await dropGuest(); me=null; }
+  if (!me && CONFIG.testMode && !wantsAccount){
     // Test phase: no sign-in. A guest session is opened automatically.
     try{ await account.createAnonymousSession(); me = await account.get(); }catch(e){ me=null; }
   }
-  if (!me){ showLogin(); return; }
+  if (!me){ authView(resetArgs ? "reset" : "signin"); return; }
+  if (me.email){
+    const st = await grantAccess();
+    if (st!=="member" && !(st==="error" && CONFIG.testMode)){ showWait(st); return; }
+  }
   showApp(); render();
-  if (CONFIG.testMode) showNotice("Test mode: no sign-in. Anyone with this link can see and change the files. Do not share it outside the team.");
+  if (CONFIG.testMode && !me.email) showNotice("Test mode: no sign-in. Anyone with this link can see and change the files. Do not share it outside the team.");
   await reload(); subscribe();
 }
-$("#loginForm").addEventListener("submit", async e=>{
+$("#lgSignin").addEventListener("submit", async e=>{
   e.preventDefault(); $("#lgMsg").textContent=""; $("#lgBtn").disabled=true;
-  try{ await account.createEmailPasswordSession({ email:$("#lgEmail").value.trim(), password:$("#lgPass").value }); $("#lgPass").value=""; await start(); }
+  try{ await dropGuest(); await account.createEmailPasswordSession({ email:$("#lgEmail").value.trim(), password:$("#lgPass").value }); $("#lgPass").value=""; await start(); }
   catch(err){ $("#lgMsg").textContent = err && err.code===429 ? "Too many attempts. Wait a few minutes." : "Email or password is not correct."; }
   finally{ $("#lgBtn").disabled=false; }
 });
 $("#signout").addEventListener("click", async ()=>{
   try{ await account.deleteSession({ sessionId:"current" }); }catch(e){}
-  me=null; rows=new Map(); loaded=false; canWrite=true; $("#snap").disabled=false; $("#pick").disabled=false; $("#manual").disabled=false; showNotice(""); showLogin();
+  me=null; rows=new Map(); loaded=false; canWrite=true; $("#snap").disabled=false; $("#pick").disabled=false; $("#manual").disabled=false; showNotice(""); authView("signin");
 });
 if (!CONFIG.projectId || CONFIG.projectId.startsWith("REPLACE")){ showNotice("The dashboard is not connected to Appwrite yet (project ID missing in config.js)."); }
-else start();
+else handleLink().then(start);
 </script>
 </body>
 </html>

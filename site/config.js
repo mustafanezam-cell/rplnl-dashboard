@@ -5,6 +5,10 @@ export const CONFIG = {
   databaseId: "rplnl",
   tableId: "shipments",
   functionId: "read-printscreen",
+  // Adds people to the team after they confirm their email.
+  accessFunctionId: "grant-access",
+  // Only these email domains can get access (also set on the grant-access function).
+  allowedDomains: ["rhenus.com"],
   // Clicking a file number copies it and opens this address. Leave empty to switch that off.
   rocsUrl: "https://nl.rocs.rhenus.cloud/",
   // Test phase only: true = no sign-in screen (guest session). Set to false before real use.
