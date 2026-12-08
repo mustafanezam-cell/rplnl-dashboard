@@ -223,6 +223,7 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
         <button class="primary" id="pick" type="button">Add ROCS printscreen</button>
         <button id="manual" type="button">Add file by hand</button>
         <button id="signout" type="button" hidden>Sign out</button>
+        <button id="gosignin" type="button" hidden>Sign in / Create account</button>
         <input type="file" id="fileinput" accept="image/png,image/jpeg,image/webp" multiple hidden>
         <input type="file" id="camera" accept="image/*" capture="environment" hidden>
       </div></div>
@@ -1029,6 +1030,7 @@ $("#wtResend").addEventListener("click", async ()=>{
   busy($("#wtResend"), false);
 });
 $("#wtOut").addEventListener("click", ()=>$("#signout").click());
+$("#gosignin").addEventListener("click", ()=>{ location.href = location.pathname + "?account"; });
 document.addEventListener("visibilitychange",()=>{ if (!document.hidden && !$("#lgWait").hidden && !$("#wtActions").hidden) start(); });
 
 let resetArgs = null;
@@ -1044,7 +1046,7 @@ async function handleLink(){
 }
 
 function showLogin(){ $("#kpis").hidden=true; $("#topactions").hidden=true; $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
-function showApp(){ $("#kpis").hidden=false; $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#topactions").hidden=false; $("#who").textContent = " · " + (me.name || me.email || "Test mode"); if (CONFIG.testMode && !me.email) $("#signout").hidden=true; }
+function showApp(){ $("#kpis").hidden=false; $("#login").hidden=true; $("#app").hidden=false; $("#signout").hidden=false; $("#topactions").hidden=false; $("#who").textContent = " · " + (me.name || me.email || "Test mode"); if (CONFIG.testMode && !me.email) $("#signout").hidden=true; $("#gosignin").hidden = !(CONFIG.testMode && !me.email); }
 async function start(){
   try{ me = await account.get(); }catch(e){ me=null; }
   if (me && !me.email && CONFIG.testMode && wantsAccount){ await dropGuest(); me=null; }
