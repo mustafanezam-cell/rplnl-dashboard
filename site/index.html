@@ -60,6 +60,9 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .sync{color:var(--muted);font-size:13px}
 .hero .sync{color:#D3E0F5;font-size:14px}
 .hero .sync b{color:#ffffff;font-weight:600}
+.online{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;color:#D3E0F5;font-size:13px}
+.online .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
+.online .who{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#ffffff;border-radius:999px;padding:1px 9px;font-weight:600}
 .topright{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-left:auto}
 .sponsor{margin:0;color:#ffffff;font-size:15px;font-weight:600;letter-spacing:.02em;text-align:right}
 .topline{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px}
@@ -216,7 +219,7 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
 <div class="hero-in">
   <header class="top">
     <div class="brand"><img class="logo" src="logo.png" alt="Rhenus Logistics" width="512" height="96">
-      <div class="titles"><h1>RPLNL Dashboard</h1><div class="sync"><span id="sync"></span><span id="who"></span></div></div></div>
+      <div class="titles"><h1>RPLNL Dashboard</h1><div class="sync"><span id="sync"></span><span id="who"></span></div><div class="online" id="online" aria-live="polite" hidden></div></div></div>
     <div class="topright"><div class="topline"><p class="sponsor">Sponsored by Special Service Department</p><button id="theme" type="button" aria-pressed="false">Dark mode</button></div>
       <div class="topactions" id="topactions" hidden>
         <button class="primary" id="snap" type="button" hidden>Take photo</button>
@@ -243,7 +246,8 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
       <div class="fld"><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
       <div class="msg" id="lgMsg" role="alert"></div>
       <button class="primary" type="submit" id="lgBtn">Sign in</button>
-      <div class="authlinks"><button type="button" class="linkbtn" data-view="signup">Create an account</button><button type="button" class="linkbtn" data-view="forgot">Forgot password?</button></div>
+      <div class="authlinks"><button type="button" class="linkbtn" data-view="signup">Create an account</button></div>
+      <p class="sync">Forgot your password? Ask Mustafa to reset it.</p>
     </form>
 
     <form id="lgSignup" class="auth" autocomplete="on" hidden>
@@ -253,19 +257,10 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
       <div class="fld"><label for="suEmail">Work email</label><input id="suEmail" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="suPass">Choose a password</label><input id="suPass" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>
       <div class="fld"><label for="suPass2">Repeat the password</label><input id="suPass2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="fld"><label for="suCode">Team code</label><input id="suCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required><span class="hint">You get the code from Mustafa.</span></div>
       <div class="msg" id="suMsg" role="alert"></div>
       <button class="primary" type="submit" id="suBtn">Create account</button>
       <div class="authlinks"><button type="button" class="linkbtn" data-view="signin">I already have an account</button></div>
-    </form>
-
-    <form id="lgForgot" class="auth" hidden>
-      <h2>Forgot password</h2>
-      <p class="sync">Enter your work email. You get a link to choose a new password. The link works for 1 hour.</p>
-      <div class="fld"><label for="fgEmail">Work email</label><input id="fgEmail" type="email" autocomplete="username" required></div>
-      <div class="msg" id="fgMsg" role="alert"></div>
-      <p class="ok" id="fgOk" role="status" hidden></p>
-      <button class="primary" type="submit" id="fgBtn">Send link</button>
-      <div class="authlinks"><button type="button" class="linkbtn" data-view="signin">Back to sign in</button></div>
     </form>
 
     <form id="lgReset" class="auth" hidden>
@@ -281,10 +276,11 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
       <p id="wtText"></p>
       <div class="msg" id="wtMsg" role="alert"></div>
       <p class="ok" id="wtOk" role="status" hidden></p>
-      <div class="actions" id="wtActions">
-        <button class="primary" type="button" id="wtCheck">I have confirmed, continue</button>
-        <button type="button" id="wtResend">Send the email again</button>
-      </div>
+      <form id="wtCodeForm" class="auth" hidden>
+        <div class="fld"><label for="wtCode">Team code</label><input id="wtCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+        <button class="primary" type="submit" id="wtCheck">Continue</button>
+      </form>
+      <div class="actions" id="wtRetryBox" hidden><button class="primary" type="button" id="wtRetry">Try again</button></div>
       <div class="authlinks"><button type="button" class="linkbtn" id="wtOut">Sign out</button></div>
     </div>
   </section>
@@ -342,7 +338,7 @@ select option.hue[data-club="WB"]{background:#E30613;color:#ffffff}
 </div>
 
 <script type="module">
-import { Client, Account, TablesDB, Functions, Realtime, Channel, Query, ID } from "https://cdn.jsdelivr.net/npm/appwrite@29.5.0/+esm";
+import { Client, Account, TablesDB, Functions, Realtime, Channel, Query, ID, Presences, Permission, Role } from "https://cdn.jsdelivr.net/npm/appwrite@29.5.0/+esm";
 import { CONFIG } from "./config.js";
 
 const client = new Client().setEndpoint(CONFIG.endpoint).setProject(CONFIG.projectId);
@@ -927,17 +923,17 @@ const urlArgs = new URLSearchParams(location.search);
 const wantsAccount = urlArgs.has("account") || urlArgs.has("action");   // test phase: lets people try the sign-in screens
 function cleanUrl(){ try{ history.replaceState(null, "", location.pathname); }catch(e){} }
 function authView(name){
-  for (const [k,id] of [["signin","lgSignin"],["signup","lgSignup"],["forgot","lgForgot"],["reset","lgReset"],["wait","lgWait"]]) $("#"+id).hidden = k!==name;
-  for (const m of ["#lgMsg","#suMsg","#fgMsg","#rsMsg","#wtMsg"]) $(m).textContent="";
-  $("#fgOk").hidden=true; $("#wtOk").hidden=true;
+  for (const [k,id] of [["signin","lgSignin"],["signup","lgSignup"],["reset","lgReset"],["wait","lgWait"]]) $("#"+id).hidden = k!==name;
+  for (const m of ["#lgMsg","#suMsg","#rsMsg","#wtMsg"]) $(m).textContent="";
+  $("#wtOk").hidden=true;
   showLogin();
   const first = $("#login").querySelector("form:not([hidden]) input");
   if (first) first.focus();
 }
-$("#suHint").textContent = "Use your "+allowedText+" email. You get an email to confirm it, then you have access.";
+$("#suHint").textContent = "Use your "+allowedText+" email and the team code.";
 for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click",()=>{
   authView(b.dataset.view);
-  const e = $("#lgEmail").value.trim(); if (e){ if (!$("#suEmail").value) $("#suEmail").value=e; if (!$("#fgEmail").value) $("#fgEmail").value=e; }
+  const e = $("#lgEmail").value.trim(); if (e && !$("#suEmail").value) $("#suEmail").value=e;
 });
 function busy(btn, on){ btn.disabled = on; }
 function appwriteMsg(err, fallback){
@@ -951,61 +947,59 @@ async function dropGuest(){   // test mode: leave the guest session before signi
   try{ const cur = await account.get(); if (cur && !cur.email) await account.deleteSession({ sessionId:"current" }); }catch(e){}
 }
 
-// Ask the server to add this person to the team. Returns "member", "unverified", "domain" or "error".
-async function grantAccess(){
+// Ask the server to add this person to the team. Returns "member", "code", "code_wrong", "locked", "domain" or "error".
+async function grantAccess(code){
   try{
-    const ex = await functions.createExecution({ functionId: CONFIG.accessFunctionId || "grant-access", body: "", async: false });
+    const ex = await functions.createExecution({ functionId: CONFIG.accessFunctionId || "grant-access", body: JSON.stringify(code ? {code} : {}), async: false });
     const out = JSON.parse(ex.responseBody || "{}");
     return out.status || "error";
   }catch(e){ return "error"; }
 }
 function showWait(status){
   authView("wait");
-  const email = me && me.email || "";
-  $("#wtActions").hidden = false; $("#wtResend").hidden = false;
-  if (status==="unverified"){
-    $("#wtTitle").textContent = "Confirm your email";
-    $("#wtText").textContent = "We sent an email to "+email+". Open it and click the link, then come back here. Check your junk mail if you do not see it within a few minutes.";
+  $("#wtCodeForm").hidden = !(status==="code" || status==="code_wrong");
+  $("#wtRetryBox").hidden = status!=="error";
+  if (status==="code" || status==="code_wrong"){
+    $("#wtTitle").textContent = "Enter the team code";
+    $("#wtText").textContent = "Your account is made. Fill in the team code to get access. You get the code from Mustafa.";
+    if (status==="code_wrong") $("#wtMsg").textContent = "This code is not correct.";
+    $("#wtCode").value=""; $("#wtCode").focus();
   } else if (status==="domain"){
     $("#wtTitle").textContent = "This email cannot get access";
     $("#wtText").textContent = "Only "+allowedText+" addresses get access to the dashboard. Sign out and create an account with your work email.";
-    $("#wtActions").hidden = true;
+  } else if (status==="locked"){
+    $("#wtTitle").textContent = "Too many wrong codes";
+    $("#wtText").textContent = "This account is blocked after too many wrong team codes. Ask Mustafa to unblock it.";
   } else {
     $("#wtTitle").textContent = "Access could not be checked";
     $("#wtText").textContent = "Something went wrong while checking your access. Try again in a minute.";
-    $("#wtResend").hidden = true;
   }
+}
+async function finishAccess(st){
+  if (st==="member"){ await start(); return; }
+  showWait(st);
 }
 
 $("#lgSignup").addEventListener("submit", async e=>{
   e.preventDefault(); const msg=$("#suMsg"); msg.textContent="";
-  const name=$("#suName").value.trim(), email=$("#suEmail").value.trim(), p1=$("#suPass").value, p2=$("#suPass2").value;
+  const name=$("#suName").value.trim(), email=$("#suEmail").value.trim(), p1=$("#suPass").value, p2=$("#suPass2").value, code=$("#suCode").value.trim();
   if (!allowedEmail(email)){ msg.textContent = "Use your "+allowedText+" email address."; return; }
   if (p1.length<8){ msg.textContent = "The password needs at least 8 characters."; return; }
   if (p1!==p2){ msg.textContent = "The two passwords are not the same."; return; }
+  if (!code){ msg.textContent = "Fill in the team code."; return; }
   busy($("#suBtn"), true);
   try{
     await dropGuest();
     await account.create({ userId: ID.unique(), email, password: p1, name });
     await account.createEmailPasswordSession({ email, password: p1 });
-    $("#suPass").value=""; $("#suPass2").value="";
-    try{ await account.createVerification({ url: here("verify") }); }catch(err){}
+    $("#suPass").value=""; $("#suPass2").value=""; $("#suCode").value="";
     me = await account.get();
-    showWait("unverified");
+    await finishAccess(await grantAccess(code));
   }catch(err){
     msg.textContent = err && err.code===409 ? "There is already an account with this email. Sign in, or use Forgot password." : appwriteMsg(err, "The account could not be created. Check the details and try again.");
   }finally{ busy($("#suBtn"), false); }
 });
 
-$("#lgForgot").addEventListener("submit", async e=>{
-  e.preventDefault(); $("#fgMsg").textContent=""; $("#fgOk").hidden=true;
-  const email=$("#fgEmail").value.trim();
-  busy($("#fgBtn"), true);
-  try{ await account.createRecovery({ email, url: here("reset") }); }
-  catch(err){ if (err && err.code===429){ $("#fgMsg").textContent = appwriteMsg(err,""); busy($("#fgBtn"), false); return; } }
-  $("#fgOk").textContent = "If there is an account for "+email+", a link to choose a new password is on its way.";
-  $("#fgOk").hidden=false; busy($("#fgBtn"), false);
-});
 
 $("#lgReset").addEventListener("submit", async e=>{
   e.preventDefault(); const msg=$("#rsMsg"); msg.textContent="";
@@ -1022,16 +1016,14 @@ $("#lgReset").addEventListener("submit", async e=>{
   }finally{ busy($("#rsBtn"), false); }
 });
 
-$("#wtCheck").addEventListener("click", async ()=>{ busy($("#wtCheck"), true); await start(); busy($("#wtCheck"), false); });
-$("#wtResend").addEventListener("click", async ()=>{
-  $("#wtMsg").textContent=""; $("#wtOk").hidden=true; busy($("#wtResend"), true);
-  try{ await account.createVerification({ url: here("verify") }); $("#wtOk").textContent="A new email is on its way."; $("#wtOk").hidden=false; }
-  catch(err){ $("#wtMsg").textContent = appwriteMsg(err, "The email could not be sent. Try again in a minute."); }
-  busy($("#wtResend"), false);
+$("#wtCodeForm").addEventListener("submit", async e=>{
+  e.preventDefault(); $("#wtMsg").textContent=""; const code=$("#wtCode").value.trim(); if (!code) return;
+  busy($("#wtCheck"), true); const st = await grantAccess(code); busy($("#wtCheck"), false);
+  await finishAccess(st);
 });
+$("#wtRetry").addEventListener("click", ()=>start());
 $("#wtOut").addEventListener("click", ()=>$("#signout").click());
 $("#gosignin").addEventListener("click", ()=>{ location.href = location.pathname + "?account"; });
-document.addEventListener("visibilitychange",()=>{ if (!document.hidden && !$("#lgWait").hidden && !$("#wtActions").hidden) start(); });
 
 let resetArgs = null;
 async function handleLink(){
@@ -1043,6 +1035,64 @@ async function handleLink(){
     catch(err){ showNotice("This confirmation link has expired or was already used. Sign in to get a new one."); }
   }
   return null;
+}
+
+/* ---------- who is online ---------- */
+// Each open tab publishes a short-lived presence record; Appwrite removes it when the tab closes.
+const presences = new Presences(client);
+const tabKey = "p" + Array.from(crypto.getRandomValues(new Uint8Array(10)), b=>b.toString(16).padStart(2,"0")).join("");
+const online = new Map();   // presenceId -> {userId, name}
+let presenceOn=false, presenceSub=null, presenceTimer=null;
+function myName(){ return me && (me.name || (me.email ? me.email.split("@")[0] : "")) || ""; }
+function renderOnline(){
+  const el=$("#online");
+  if (!presenceOn){ el.hidden=true; return; }
+  const people=new Map(); let guests=0;
+  for (const v of online.values()){
+    if (!v.name){ guests++; continue; }
+    people.set(v.userId, v.name);
+  }
+  if (me && me.email) people.set(me.$id, myName());
+  const names=[...people.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>h("span",{class:"who",text: id===(me&&me.$id) ? n+" (you)" : n}));
+  // guests are counted per open tab, minus this tab when it is a guest itself
+  const otherGuests = me && !me.email ? Math.max(0, guests-1) : guests;
+  const parts=[h("span",{class:"dot","aria-hidden":"true"}), h("span",{text:"Online now:"}), ...names];
+  if (me && !me.email) parts.push(h("span",{class:"who",text:"you (guest)"}));
+  if (otherGuests) parts.push(h("span",{text:"+ "+otherGuests+" guest"+(otherGuests>1?"s":"")}));
+  el.replaceChildren(...parts); el.hidden=false;
+}
+function takePresence(p){
+  if (!p || !p.$id) return;
+  if (p.expiresAt && new Date(p.expiresAt) < new Date()){ online.delete(p.$id); return; }
+  online.set(p.$id, {userId:p.userId, name:(p.metadata && p.metadata.name) || ""});
+}
+async function loadOnline(){
+  try{
+    const r = await presences.list({ queries:[Query.limit(100)] });
+    online.clear(); for (const p of r.presences || []) takePresence(p);
+    online.delete(tabKey);
+    renderOnline();
+  }catch(e){}
+}
+async function startPresence(){
+  if (presenceOn || !me) return; presenceOn=true;
+  const perm = CONFIG.testMode ? Role.users() : Role.team(CONFIG.teamId || "rplnl-team");
+  try{ await realtime.upsertPresence({ presenceId: tabKey, status:"online", metadata:{ name: myName() }, permissions:[Permission.read(perm)] }); }catch(e){}
+  try{
+    presenceSub = await realtime.subscribe(Channel.presences(), r=>{
+      const p=r.payload; if (!p || p.$id===tabKey) return;
+      if (r.events.some(e=>e.endsWith(".delete"))) online.delete(p.$id); else takePresence(p);
+      renderOnline();
+    });
+  }catch(e){}
+  renderOnline(); await loadOnline();
+  presenceTimer = setInterval(loadOnline, 60000);
+}
+async function stopPresence(){
+  if (!presenceOn) return; presenceOn=false; clearInterval(presenceTimer);
+  try{ await presences.delete({ presenceId: tabKey }); }catch(e){}
+  try{ if (presenceSub) await presenceSub.close(); }catch(e){}
+  presenceSub=null; online.clear(); renderOnline();
 }
 
 function showLogin(){ $("#kpis").hidden=true; $("#topactions").hidden=true; $("#login").hidden=false; $("#app").hidden=true; $("#signout").hidden=true; $("#who").textContent=""; $("#sync").textContent=""; }
@@ -1061,7 +1111,7 @@ async function start(){
   }
   showApp(); render();
   if (CONFIG.testMode && !me.email) showNotice("Test mode: no sign-in. Anyone with this link can see and change the files. Do not share it outside the team.");
-  await reload(); subscribe();
+  await reload(); subscribe(); startPresence();
 }
 $("#lgSignin").addEventListener("submit", async e=>{
   e.preventDefault(); $("#lgMsg").textContent=""; $("#lgBtn").disabled=true;
@@ -1070,6 +1120,7 @@ $("#lgSignin").addEventListener("submit", async e=>{
   finally{ $("#lgBtn").disabled=false; }
 });
 $("#signout").addEventListener("click", async ()=>{
+  await stopPresence();
   try{ await account.deleteSession({ sessionId:"current" }); }catch(e){}
   me=null; rows=new Map(); loaded=false; canWrite=true; $("#snap").disabled=false; $("#pick").disabled=false; $("#manual").disabled=false; showNotice(""); authView("signin");
 });
